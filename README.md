@@ -8,23 +8,6 @@ Assignment of 1DT116 Low-level Parallel Programming at Uppsala University
 We will provide instructions to run the codebase on an Ubuntu system.
 If you use Windows, you should be able to use WSL2 to achieve the same goal.
 
-### Prerequisite: Qt5 (optional)
-
-You can skip this step if you watch the simulation in your web browser
-(`--web`, see [Running](#running)) instead of in a Qt window. The configure step will take care of this.
-
-Qt5 is optionally required to build and run the assignment using qt-mode. Tested with Qt5 on Ubuntu
-24.04.1. Installed Qt5 with the following command: (You'll probably need to run with sudo)
-
-```
-# apt install qtbase5-dev
-```
-
-If you cannot install Qt5, but you do have Qt4 then you will need to modify
-the include and library arguments in `demo/Makefile`. Change the `qt5` strings
-under `QTINCLUDES` and `LIBS` to your Qt version.
-
-
 ### Prerequisite: TinyXML-2
 
 The configuration files of this project are specified in XML. We rely on the TinyXML2 library to read in the configuration files.
@@ -73,8 +56,8 @@ $ nvcc --version # This command should print the version of your cuda compiler
 You could also check the [post-installation steps](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/#post-installation-actions), which include more detailed instructions on setting the PATH, and try verifying whether our install was successful by running some sample code.
 
 ## Configure your machine
-Whether you are working on MacOS or on Ubuntu, if you have CUDA and/or QT
-installed on your Ubuntu machine, the makefile will need to slightly differ.
+Whether you are working on MacOS or on Ubuntu, if you have CUDA installed
+on your Ubuntu machine, the makefile will need to slightly differ.
 
 The provided `configure.sh` file should take care of this for you. If you are
 not using Ubuntu, you may need to slightly modify the `is_ubuntu()` function
@@ -85,8 +68,7 @@ $ ./configure.sh
 ```
 
 This step is required whenever you first clone your repository. (Or if you
-install the CUDA framework, or the QT5 framework, you'll need to configure
-again.)
+install the CUDA framework, you'll need to configure again.)
 
 
 ## Building
@@ -98,31 +80,11 @@ $ make
 
 This should build both binaries in `libpedsim` then in `demo`
 
-### If you are using your own machine
-
-If during the build the compiler complains of unknown path to the Qt headers
-(include path), check the path in `QTINCLUDES` and make sure they exist on
-your system. Your system may put the include files at a different location.
-The makefile currently tries to locate the Qt header files using the following
-command:
-```
-$ qmake -query QT_INSTALL_HEADERS
-```
-
-If this fails, try to locate the header files using the following command:
-```
-$ find / -name QTHEADER.h` (where the QTHEADER.h the compiler is looking for)
-```
-Using the results fix the path in `QT_HEADERS` variable in the `demo/Makefile`
-
-If working with Ubuntu and you use the command above to install QT, this shouldn't be an issue... (Let us know if it is.)
-
-
 ## Running
 If the build is successful, run the simulator using the following command
 
 ```
-$ demo/demo --web scenario.xml
+$ demo/demo scenario.xml
 ```
 
 The simulator prints an address such as `http://localhost:21234`. The number is
@@ -168,9 +130,3 @@ port for the tunnel too).
 
 Run `demo/demo --help` to see all options. With `--export-trace` you can save a
 run to a file and replay it later, see [visualizer/README.md](visualizer/README.md).
-
-If you built with Qt, running without `--web` opens a Qt window (deprecated). If
-you then get an error about not finding any `display`, you need to connect to the
-server with an X session. On Mac/Linux, add the `-Y` argument to your `ssh`
-command. On Windows, start your X-server application (e.g. Xming), and enable
-X11 in your PuTTY configuration.

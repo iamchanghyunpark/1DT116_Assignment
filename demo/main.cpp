@@ -18,14 +18,6 @@
 #include "TimingSimulation.h"
 #include "ExportSimulation.h"
 #include "WebSimulation.h"
-#ifndef NOQT
-#include "QTSimulation.h"
-#include <QGraphicsView>
-#include <QGraphicsScene>
-#include <QApplication>
-#include <QTimer>
-#include "MainWindow.h"
-#endif
 #include <iostream>
 #include <chrono>
 #include <ctime>
@@ -41,12 +33,7 @@
 void print_usage(char *command) {
     printf("Usage: %s [--web[=port]|--timing-mode|--export-trace[=export_trace.bin]] [--max-steps=100] [--help] [--cuda|--simd|--omp|--pthread|--seq] [scenario filename]\n", command);
     printf("The modes of execution are:\n");
-#ifndef NOQT
-    printf("\t the QT window mode (default if no argument is provided. But this is also deprecated. Please opt to use the --web mode instead)\n");
-    printf("\t the --web mode: where you watch the simulation live in your web browser, also if it runs on a server.\n");
-#else
     printf("\t the --web mode (default if no argument is provided): where you watch the simulation live in your web browser, also if it runs on a server.\n");
-#endif
     printf("\t the --export-trace mode: where the agent movement are stored in a trace file and can be visualized by a separate python tool.\n");
     printf("\t the --timing-mode: the mode where no visualization is done and can be used to measure the performance of your implementation/optimization\n");
     printf("\nIf you need visualization, please try using the --web mode, or the --export-trace mode to replay it later. You can even copy the trace file to your computer and locally run the python visualizer. (You'll need to fork the assignment repository on your local machine too.)\n");
@@ -55,11 +42,6 @@ void print_usage(char *command) {
 int main(int argc, char*argv[]) {
     bool timing_mode = false;
     bool export_trace = false;
-#ifndef NOQT
-    bool web_mode = false;
-#else
-    bool web_mode = true; // If no QT, web_mode is default
-#endif
     int web_port = WebSimulation::defaultPort();
     std::string scenefile = std::string("scenario.xml");
     int max_steps = 1000;
@@ -112,8 +94,7 @@ int main(int argc, char*argv[]) {
                 std::cout << "Option --export-trace set to: " << export_trace_file << std::endl;
                 break;
             case 'w':
-                // Handle --web
-                web_mode = true;
+                // Handle --web (the default mode)
                 timing_mode = false;
                 export_trace = false;
                 if (optarg != NULL) {
@@ -232,7 +213,7 @@ int main(int argc, char*argv[]) {
                 cout << "Time: " << duration_target.count() << " milliseconds, " << fps << " Frames Per Second." << std::endl;
 
                 delete simulation;
-        } else if (web_mode) {
+        } else {
             // Live version, shown in a web browser
             Ped::Model model;
             ParseScenario parser(scenefile);
@@ -247,31 +228,6 @@ int main(int argc, char*argv[]) {
             cout << "Finished after " << simulation->getTickCount() << " steps." << std::endl;
 
             delete simulation;
-#ifndef NOQT
-        } else {
-            // Graphics version
-            Ped::Model model;
-            ParseScenario parser(scenefile);
-            model.setup(parser.getAgents(), parser.getWaypoints(), implementation_to_test);
-
-            QApplication app(argc, argv);
-            MainWindow mainwindow(model);
-
-            QTSimulation simulation(model, max_steps, &mainwindow);
-
-            cout << "Demo setup complete, running ..." << endl;
-
-            // Simulation mode to use when visualizing
-            auto start = std::chrono::steady_clock::now();
-            mainwindow.show();
-            simulation.runSimulation();
-            retval = app.exec();
-
-            auto duration = std::chrono::duration_cast<std::chrono::milliseconds> (std::chrono::steady_clock::now() - start);
-            float fps = ((float)simulation.getTickCount()) / ((float)duration.count())*1000.0;
-            cout << "Time: " << duration.count() << " milliseconds, " << fps << " Frames Per Second." << std::endl;
-
-#endif
         }
     }
 

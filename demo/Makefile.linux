@@ -1,5 +1,5 @@
-SOURCES=$(filter-out QTSimulation.cpp MainWindow.cpp ViewAgent.cpp, $(shell echo *.cpp))
-OBJECTS=$(filter-out QTSimulation.o MainWindow.o ViewAgent.o, $(SOURCES:.cpp=.o))
+SOURCES=$(shell echo *.cpp)
+OBJECTS=$(SOURCES:.cpp=.o)
 
 LIBPEDSOURCES=$(shell echo ../libpedsim/*.cpp)
 LIBPEDOBJECTS=$(LIBPEDSOURCES:.cpp=.o)
@@ -10,7 +10,7 @@ LIBPEDCUDAOBJECTS=$(LIBPEDSOURCES:.cu=.co)
 TARGET=demo
 INCPATH=-I../libpedsim
 LIBPATH=-L../libpedsim -L/usr/local/cuda/lib64
-CXXFLAGS=-g -fPIC $(INCPATH) $(LIBPATH) -fopenmp -DNOQT
+CXXFLAGS=-g -fPIC $(INCPATH) $(LIBPATH) -fopenmp
 LIBS = -lpedsim -ltinyxml2
 LDFLAGS+="-Wl,-rpath,$(PWD)/libpedsim,-rpath,$(PWD)/../libpedsim"
 

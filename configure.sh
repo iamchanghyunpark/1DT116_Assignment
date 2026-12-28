@@ -32,15 +32,6 @@ create_symlink() {
     ln -s "$target_file" "$link_name"
 }
 
-# Check for QT5 installation
-check_qt5() {
-    if pkg-config --exists Qt5Core; then
-        return 0  # QT5 is installed
-    else
-        return 1  # QT5 is not installed
-    fi
-}
-
 # Check for CUDA and nvcc
 check_cuda() {
     if command -v nvcc &> /dev/null; then
@@ -77,14 +68,7 @@ elif is_ubuntu; then
     demo_dir="./demo"
     libpedsim_dir="./libpedsim"
 
-    # Check for QT5 and create appropriate link in demo directory
-    if check_qt5; then
-        demo_makefile="Makefile.qt"
-    else
-        demo_makefile="Makefile.noqt"
-    fi
-
-    create_symlink "$demo_makefile" "$demo_dir/Makefile"
+    create_symlink "Makefile.linux" "$demo_dir/Makefile"
     echo "Created/overwritten symbolic link in $demo_dir."
 
     # Check for CUDA and set CUDA_AVAILABLE in config.mk
