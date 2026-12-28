@@ -17,6 +17,7 @@
 #include "Simulation.h"
 #include "TimingSimulation.h"
 #include "ExportSimulation.h"
+#include "WebSimulation.h"
 #ifndef NOQT
 #include "QTSimulation.h"
 #include <QGraphicsView>
@@ -38,23 +39,28 @@
 
 
 void print_usage(char *command) {
-    printf("Usage: %s [--timing-mode|--export-trace[=export_trace.bin]] [--max-steps=100] [--help] [--cuda|--simd|--omp|--pthread|--seq] [scenario filename]\n", command);
-    printf("There are three modes of execution:\n");
+    printf("Usage: %s [--web[=port]|--timing-mode|--export-trace[=export_trace.bin]] [--max-steps=100] [--help] [--cuda|--simd|--omp|--pthread|--seq] [scenario filename]\n", command);
+    printf("The modes of execution are:\n");
 #ifndef NOQT
-    printf("\t the QT window mode (default if no argument is provided. But this is also deprecated. Please opt to use the --export-trace mode instead)\n");
+    printf("\t the QT window mode (default if no argument is provided. But this is also deprecated. Please opt to use the --web mode instead)\n");
+    printf("\t the --web mode: where you watch the simulation live in your web browser, also if it runs on a server.\n");
+#else
+    printf("\t the --web mode (default if no argument is provided): where you watch the simulation live in your web browser, also if it runs on a server.\n");
 #endif
     printf("\t the --export-trace mode: where the agent movement are stored in a trace file and can be visualized by a separate python tool.\n");
     printf("\t the --timing-mode: the mode where no visualization is done and can be used to measure the performance of your implementation/optimization\n");
-    printf("\nIf you need visualization, please try using the --export-trace mode. You can even copy the trace file to your computer and locally run the python visualizer. (You'll need to fork the assignment repository on your local machine too.)\n");
+    printf("\nIf you need visualization, please try using the --web mode, or the --export-trace mode to replay it later. You can even copy the trace file to your computer and locally run the python visualizer. (You'll need to fork the assignment repository on your local machine too.)\n");
 }
 
 int main(int argc, char*argv[]) {
     bool timing_mode = false;
+    bool export_trace = false;
 #ifndef NOQT
-    bool export_trace = false; // If no QT, export_trace is default
+    bool web_mode = false;
 #else
-    bool export_trace = true;
+    bool web_mode = true; // If no QT, web_mode is default
 #endif
+    int web_port = WebSimulation::defaultPort();
     std::string scenefile = std::string("scenario.xml");
     int max_steps = 1000;
     Ped::IMPLEMENTATION implementation_to_test = Ped::SEQ;
@@ -68,6 +74,7 @@ int main(int argc, char*argv[]) {
         static struct option long_options[] = {
             {"timing-mode", no_argument, NULL, 't'},
             {"export-trace", optional_argument, NULL, 'e'},
+            {"web", optional_argument, NULL, 'w'},
             {"max-steps", required_argument, NULL, 'm'},
             {"help", no_argument, NULL, 'h'},
             {"cuda", no_argument, NULL, 'c'},
@@ -103,6 +110,16 @@ int main(int argc, char*argv[]) {
                     export_trace_file = "export_trace.bin";
                 }
                 std::cout << "Option --export-trace set to: " << export_trace_file << std::endl;
+                break;
+            case 'w':
+                // Handle --web
+                web_mode = true;
+                timing_mode = false;
+                export_trace = false;
+                if (optarg != NULL) {
+                    web_port = std::stoi(optarg);
+                }
+                std::cout << "Option --web activated\n";
                 break;
             case 'h':
                 // Handle --help
@@ -215,6 +232,21 @@ int main(int argc, char*argv[]) {
                 cout << "Time: " << duration_target.count() << " milliseconds, " << fps << " Frames Per Second." << std::endl;
 
                 delete simulation;
+        } else if (web_mode) {
+            // Live version, shown in a web browser
+            Ped::Model model;
+            ParseScenario parser(scenefile);
+            model.setup(parser.getAgents(), parser.getWaypoints(), implementation_to_test);
+
+            // The viewer page is in the web directory next to this executable
+            std::string executable = argv[0];
+            std::string page = executable.substr(0, executable.rfind('/') + 1) + "web/index.html";
+
+            Simulation *simulation = new WebSimulation(model, max_steps, web_port, page);
+            simulation->runSimulation();
+            cout << "Finished after " << simulation->getTickCount() << " steps." << std::endl;
+
+            delete simulation;
 #ifndef NOQT
         } else {
             // Graphics version

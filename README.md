@@ -10,8 +10,8 @@ If you use Windows, you should be able to use WSL2 to achieve the same goal.
 
 ### Prerequisite: Qt5 (optional)
 
-If you would rather not use `qt-mode` and instead only use the `export-trace`
-mode, then you can skip this step. The configure step will take care of this.
+You can skip this step if you watch the simulation in your web browser
+(`--web`, see [Running](#running)) instead of in a Qt window. The configure step will take care of this.
 
 Qt5 is optionally required to build and run the assignment using qt-mode. Tested with Qt5 on Ubuntu
 24.04.1. Installed Qt5 with the following command: (You'll probably need to run with sudo)
@@ -122,12 +122,55 @@ If working with Ubuntu and you use the command above to install QT, this shouldn
 If the build is successful, run the simulator using the following command
 
 ```
-$ demo/demo scenario.xml
+$ demo/demo --web scenario.xml
 ```
 
-If you get an error about not finding any `display`, then you need to connect
-to the provides server with an X session.
+The simulator prints an address such as `http://localhost:21234`. The number is
+your port, and it is normally the same every time. What to do next depends on
+where the simulator runs.
 
-On Mac/Linux, on your terminal, add the `-Y` argument in your `ssh` command.
-On Windows, start your X-server application (e.g. Xming), and configure
-enabling X11 in your PuTTY configuration.
+**On your own machine:** open the address in your browser.
+
+**On a server:** the address only works on the server itself, so you need an ssh
+tunnel. Run the following command in a terminal on *your own computer*, with the
+port that the simulator printed, and the user and server that you normally log
+in with. Then open the address in the browser on your own computer.
+
+```
+$ ssh -C -L 21234:localhost:21234 user@server
+```
+
+You can leave the tunnel open while you change, rebuild and rerun your code.
+(If you use VS Code connected to the server, it usually sets up the tunnel for
+you.)
+
+### In the browser
+
+* The browser asks for the steps one by one. The simulation waits while you
+  pause it or while the page is not visible.
+* Drag the timeline to go back to earlier steps. The red curve shows how many
+  agents share a cell with another agent. These agents are drawn in red.
+* Turn on *Heatmap* once you have implemented it (Assignment 4). It is available
+  for the steps computed after you turned it on.
+* Reload the page after you restarted the simulator. Reloading while it runs
+  clears the earlier steps.
+* The simulator exits after the last step (`--max-steps`, 1000 by default). The
+  page keeps all steps until you close or reload it.
+
+The browser decides how fast the simulation runs (at most 60 steps per second),
+so do not use this mode to measure performance. Use `--timing-mode` for that.
+
+If the simulator could not open the port, another simulation of yours is probably
+still running. Stop it, or choose another port with `--web=PORT` (and use that
+port for the tunnel too).
+
+### Other modes
+
+Run `demo/demo --help` to see all options. With `--export-trace` you can save a
+run to a file and replay it later, see [visualizer/README.md](visualizer/README.md).
+
+If you built with Qt, running without `--web` opens a Qt window (deprecated). If
+you then get an error about not finding any `display`, you need to connect to the
+server with an X session. On Mac/Linux, add the `-Y` argument to your `ssh`
+command. On Windows, start your X-server application (e.g. Xming), and enable
+X11 in your PuTTY configuration.
