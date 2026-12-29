@@ -1,12 +1,6 @@
 SOURCES=$(shell echo *.cpp)
 OBJECTS=$(SOURCES:.cpp=.o)
 
-LIBPEDSOURCES=$(shell echo ../libpedsim/*.cpp)
-LIBPEDOBJECTS=$(LIBPEDSOURCES:.cpp=.o)
-
-LIBPEDCUDASOURCES=$(shell echo ../libpedsim/*.cu)
-LIBPEDCUDAOBJECTS=$(LIBPEDSOURCES:.cu=.co)
-
 TARGET=demo
 INCPATH=-I../libpedsim -I/opt/homebrew/opt/libomp/include -I/opt/homebrew/opt/tinyxml2/include
 LIBPATH=-L../libpedsim -L/opt/homebrew/opt/libomp/lib -L/opt/homebrew/opt/tinyxml2/lib

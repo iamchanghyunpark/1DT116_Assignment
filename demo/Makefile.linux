@@ -1,15 +1,9 @@
 SOURCES=$(shell echo *.cpp)
 OBJECTS=$(SOURCES:.cpp=.o)
 
-LIBPEDSOURCES=$(shell echo ../libpedsim/*.cpp)
-LIBPEDOBJECTS=$(LIBPEDSOURCES:.cpp=.o)
-
-LIBPEDCUDASOURCES=$(shell echo ../libpedsim/*.cu)
-LIBPEDCUDAOBJECTS=$(LIBPEDSOURCES:.cu=.co)
-
 TARGET=demo
 INCPATH=-I../libpedsim
-LIBPATH=-L../libpedsim -L/usr/local/cuda/lib64
+LIBPATH=-L../libpedsim
 CXXFLAGS=-g -fPIC $(INCPATH) $(LIBPATH) -fopenmp
 LIBS = -lpedsim -ltinyxml2
 LDFLAGS+="-Wl,-rpath,$(PWD)/libpedsim,-rpath,$(PWD)/../libpedsim"
