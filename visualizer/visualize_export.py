@@ -36,13 +36,6 @@ def readFrame(file):
     global enableHeatmap
     num_agents = struct.unpack('Q', file.read(8))[0]  # Read number of agents
 
-
-    # Using numpy here isn't so beneficial...
-    #raw_data = file.read(num_agents*2*2) # 2B per value and 2 values per agent
-    #integers = np.frombuffer(raw_data, dtype=np.int16)
-    #tuples = integers.reshape(-1, 2) # Reshape into pairs (e.g., (x, y))
-    #frame_agents = [tuple(pair) for pair in tuples] # convert into python list of tuples
-
     frame_agents = []
     for _ in range(num_agents):
         x, y = struct.unpack('hh', file.read(4))  # Read 16-bit integers for x and y
@@ -59,8 +52,7 @@ def readFrame(file):
 
     file.read(8) # jump over the heatmap_start magic code
 
-    # Using numpy here is about 6x faster than the struct.unpack below
-    # 7s vs 42s
+    # Using numpy here is about 6x faster than struct.unpack
     raw_data = file.read(heatmap_total_elem)
     frame_heatmap = np.frombuffer(raw_data,
                                       dtype=np.uint8).reshape(600,800)
@@ -71,27 +63,20 @@ def ReadSingleFrame(file, offsets, idx):
     file.seek(offsets[idx])
     return readFrame(file)
 
-def deserialize(file, max_frame, lightScan):
+def findFrames(file, max_frame):
     # Step 1: Read the total number of frames (first 4 bytes)
     total_frames = struct.unpack('I', file.read(4))[0]
     print(f"Total frames: {total_frames}")
 
     total_frames = min(total_frames, max_frame)
 
-    frames = []
-    frames_heatmap = []
     frames_file_offset = []
 
     for frame in range(total_frames):
         frames_file_offset.append(file.tell())
-        if lightScan:
-            skimFrame(file)
-        else:
-            agents, heatmap = readFrame(file)
-            frames.append(agents)
-            frames_heatmap.append(heatmap)
+        skimFrame(file)
 
-    return frames, frames_heatmap, frames_file_offset
+    return frames_file_offset
 
 def splitUniqueCommonAgents(agents):
     seen = set()
@@ -141,7 +126,6 @@ def plot(file, offsets, num_steps):
     im = ax.imshow(np.random.randint(0, 256, size=(600, 800), dtype=np.uint8), extent=[0, 160, 120, 0],
                    aspect='auto',
                    cmap=cmap,
-                   #interpolation='nearest'
                    alpha=0.8,
                    zorder=3)
 
@@ -248,7 +232,7 @@ def main():
     with open(filename, 'rb') as file:
         # Process the file
         start_time = time.time()
-        frames, heatmaps, frames_offsets = deserialize(file, max_frame, True)
+        frames_offsets = findFrames(file, max_frame)
         end_time = time.time()
         print(f"Found {len(frames_offsets)} frame.")
         print(f"Total execution time: {end_time - start_time:.6f} seconds")

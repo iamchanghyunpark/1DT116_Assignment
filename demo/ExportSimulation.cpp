@@ -31,8 +31,6 @@ void ExportSimulation::serialize()
         file.write(reinterpret_cast<const char *>(&y), sizeof(y));
     }
 
-    //size_t heatmap_elements = model.getHeatmapSize();
-    //file.write(reinterpret_cast<const char*>(&heatmap_elements), sizeof(heatmap_elements));
     int16_t height = HEATMAP_HEIGHT;
     int16_t width = HEATMAP_WIDTH;
     const int* const* heatmap = model.getHeatmap();

@@ -7,14 +7,12 @@
 //
 #include "ped_model.h"
 #include "ped_waypoint.h"
-#include "ped_model.h"
 #include <iostream>
-#include <stack>
 #include <algorithm>
 #include <omp.h>
 #include <thread>
 
-#ifndef NOCDUA
+#ifndef NOCUDA
 #include "cuda_testkernel.h"
 #endif
 
