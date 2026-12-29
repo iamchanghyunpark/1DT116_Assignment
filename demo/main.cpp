@@ -147,41 +147,21 @@ int main(int argc, char*argv[]) {
     { // This scope is for the purpose of removing false memory leak positives
 
         // Timing version
-        // Run twice, without visualization, to compare the runtimes.
+        // Runs the chosen implementation once, without visualization. To get a speedup,
+        // compare the time with that of another run, for example with --seq.
         if (timing_mode) {
-            // Run sequentially
-            double fps_seq, fps_target;
-            {
-                Ped::Model model;
-                ParseScenario parser(scenefile);
-                model.setup(parser.getAgents(), parser.getWaypoints(), Ped::SEQ);
-                Simulation *simulation = new TimingSimulation(model, max_steps);
+            Ped::Model model;
+            ParseScenario parser(scenefile);
+            model.setup(parser.getAgents(), parser.getWaypoints(), implementation_to_test);
+            Simulation *simulation = new TimingSimulation(model, max_steps);
 
-                std::cout << "Running reference version...\n";
-                auto start = std::chrono::steady_clock::now();
-                simulation->runSimulation();
-                auto duration_seq = std::chrono::duration_cast<std::chrono::milliseconds> (std::chrono::steady_clock::now() - start);
-                fps_seq = ((float)simulation->getTickCount()) / ((float)duration_seq.count())*1000.0;
-                cout << "Reference time: " << duration_seq.count() << " milliseconds, " << fps_seq << " Frames Per Second." << std::endl;
+            auto start = std::chrono::steady_clock::now();
+            simulation->runSimulation();
+            std::chrono::duration<double, std::milli> duration = std::chrono::steady_clock::now() - start;
+            double fps = simulation->getTickCount() / duration.count() * 1000.0;
+            cout << "Time: " << duration.count() << " milliseconds, " << fps << " Frames Per Second." << std::endl;
 
-                delete simulation;
-            }
-
-            {
-                Ped::Model model;
-                ParseScenario parser(scenefile);
-                model.setup(parser.getAgents(), parser.getWaypoints(), implementation_to_test);
-                Simulation *simulation = new TimingSimulation(model, max_steps);
-                std::cout << "Running target version...\n";
-                auto start = std::chrono::steady_clock::now();
-                simulation->runSimulation();
-                auto duration_target = std::chrono::duration_cast<std::chrono::milliseconds> (std::chrono::steady_clock::now() - start);
-                fps_target = ((float)simulation->getTickCount()) / ((float)duration_target.count())*1000.0;
-                cout << "Target time: " << duration_target.count() << " milliseconds, " << fps_target << " Frames Per Second." << std::endl;
-
-                delete simulation;
-            }
-            std::cout << "\n\nSpeedup: " << fps_target / fps_seq << std::endl;
+            delete simulation;
         } else if (export_trace) {
                 Ped::Model model;
                 ParseScenario parser(scenefile);
