@@ -16,7 +16,8 @@ $(TARGET): $(OBJECTS)
 %.o: %.cpp
 	$(CXX) $(FLAGS) $(CXXFLAGS) $(INCPATH) -c -o $@ $<
 
-
+# Recompile everything when a header changes
+$(OBJECTS): $(wildcard *.h)
 
 clean:
 	-rm $(TARGET) $(OBJECTS)

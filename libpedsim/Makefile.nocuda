@@ -8,7 +8,8 @@ all: $(TARGET)
 $(TARGET): $(OBJECTS)
 	$(CXX) $(FLAGS) $(CXXFLAGS) $(DEBUGFLAGS) -o $(TARGET) $(OBJECTS)
 
-
+# Recompile everything when a header changes
+$(OBJECTS): $(wildcard *.h)
 
 clean:
 	-rm $(TARGET) $(OBJECTS)

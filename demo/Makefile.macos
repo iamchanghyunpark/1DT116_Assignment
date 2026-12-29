@@ -17,6 +17,8 @@ $(TARGET): $(OBJECTS)
 %.o: %.cpp
 	g++ $(CXXFLAGS) $(INCPATH) -c -o $@ $<
 
+# Recompile everything when a header changes
+$(OBJECTS): $(wildcard *.h ../libpedsim/*.h)
 
 clean:
 	-rm $(TARGET) $(OBJECTS)

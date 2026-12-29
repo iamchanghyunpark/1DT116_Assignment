@@ -9,9 +9,6 @@
 #include <cmath>
 using namespace std;
 
-// Memory leak check with msvc++
-#include <stdlib.h>
-
 // Sets up the heatmap
 void Ped::Model::setupHeatmapSeq()
 {

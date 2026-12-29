@@ -14,6 +14,8 @@ $(TARGET): $(OBJECTS) $(CUDA_OBJECTS)
 %.co: %.cu
 	nvcc $(CUDA_NVCC_FLAGS) $(DEBUGFLAGS) -c -o $@ $<
 
+# Recompile everything when a header changes
+$(OBJECTS) $(CUDA_OBJECTS): $(wildcard *.h)
 
 clean:
 	-rm $(TARGET) $(OBJECTS) $(CUDA_OBJECTS)
