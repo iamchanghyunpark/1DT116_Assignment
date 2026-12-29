@@ -35,6 +35,19 @@ void Ped::Model::setupHeatmapSeq()
 	}
 }
 
+// Frees the memory allocated in setupHeatmapSeq(). If you change how the heatmap
+// is allocated, change this function too.
+void Ped::Model::freeHeatmapSeq()
+{
+	int **maps[] = { heatmap, scaled_heatmap, blurred_heatmap };
+	for (int **map : maps)
+	{
+		if (map == nullptr) continue;
+		free(map[0]); // all rows are in one block, starting at the first row
+		free(map);
+	}
+}
+
 // Updates the heatmap according to the agent positions
 void Ped::Model::updateHeatmapSeq()
 {
