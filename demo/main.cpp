@@ -1,29 +1,18 @@
 ///////////////////////////////////////////////////
 // Low Level Parallel Programming 2017.
 //
-// 
-//
 // The main starting point for the crowd simulation.
 //
 
-
-
-#undef max
 #include "ped_model.h"
 #include "ParseScenario.h"
-
-#include <thread>
-
 #include "Simulation.h"
 #include "TimingSimulation.h"
 #include "ExportSimulation.h"
 #include "WebSimulation.h"
+
 #include <iostream>
 #include <chrono>
-#include <ctime>
-#include <cstring>
-
-#pragma comment(lib, "libpedsim.lib")
 
 #include <stdlib.h>
 #include <unistd.h>
@@ -50,8 +39,6 @@ int main(int argc, char*argv[]) {
 
     // Parsing the command line arguments. Feel free to add your own
     // configurations.
-    // You may use the commented lines below to understand how to use the
-    // getopt tool.
     while (1) {
         static struct option long_options[] = {
             {"timing-mode", no_argument, NULL, 't'},
@@ -157,11 +144,10 @@ int main(int argc, char*argv[]) {
         }
     }
 
-    int retval = 0;
     { // This scope is for the purpose of removing false memory leak positives
 
         // Timing version
-        // Run twice, without the gui, to compare the runtimes.
+        // Run twice, without visualization, to compare the runtimes.
         if (timing_mode) {
             // Run sequentially
             double fps_seq, fps_target;
@@ -171,7 +157,6 @@ int main(int argc, char*argv[]) {
                 model.setup(parser.getAgents(), parser.getWaypoints(), Ped::SEQ);
                 Simulation *simulation = new TimingSimulation(model, max_steps);
 
-                // Simulation mode to use when profiling (without any GUI)
                 std::cout << "Running reference version...\n";
                 auto start = std::chrono::steady_clock::now();
                 simulation->runSimulation();
@@ -187,7 +172,6 @@ int main(int argc, char*argv[]) {
                 ParseScenario parser(scenefile);
                 model.setup(parser.getAgents(), parser.getWaypoints(), implementation_to_test);
                 Simulation *simulation = new TimingSimulation(model, max_steps);
-                // Simulation mode to use when profiling (without any GUI)
                 std::cout << "Running target version...\n";
                 auto start = std::chrono::steady_clock::now();
                 simulation->runSimulation();
@@ -232,5 +216,5 @@ int main(int argc, char*argv[]) {
     }
 
     cout << "Done" << endl;
-    return retval;
+    return 0;
 }
