@@ -1,5 +1,6 @@
 TARGET = libpedsim.so
-SOURCES = $(shell echo *.cpp)
+# Metal only exists on MacOS
+SOURCES = $(filter-out metal_%.cpp, $(shell echo *.cpp))
 OBJECTS = $(SOURCES:.cpp=.o)
 CUDA_SOURCES = $(shell echo *.cu)
 CUDA_OBJECTS = $(CUDA_SOURCES:.cu=.co)

@@ -20,7 +20,7 @@
 
 
 void print_usage(char *command) {
-    printf("Usage: %s [--web[=port]|--timing-mode|--export-trace[=export_trace.bin]] [--max-steps=100] [--help] [--cuda|--simd|--omp|--pthread|--seq] [scenario filename]\n", command);
+    printf("Usage: %s [--web[=port]|--timing-mode|--export-trace[=export_trace.bin]] [--max-steps=100] [--help] [--cuda|--metal|--simd|--omp|--pthread|--seq] [scenario filename]\n", command);
     printf("The modes of execution are:\n");
     printf("\t the --web mode (default if no argument is provided): where you watch the simulation live in your web browser, also if it runs on a server.\n");
     printf("\t the --export-trace mode: where the agent movement are stored in a trace file and can be visualized by a separate python tool.\n");
@@ -47,6 +47,7 @@ int main(int argc, char*argv[]) {
             {"max-steps", required_argument, NULL, 'm'},
             {"help", no_argument, NULL, 'h'},
             {"cuda", no_argument, NULL, 'c'},
+            {"metal", no_argument, NULL, 'g'},
             {"simd", no_argument, NULL, 's'},
             {"omp", no_argument, NULL, 'o'},
             {"pthread", no_argument, NULL, 'p'},
@@ -98,6 +99,11 @@ int main(int argc, char*argv[]) {
                 // Handle --cuda
                 std::cout << "Option --cuda activated\n";
                 implementation_to_test = Ped::CUDA;
+                break;
+            case 'g':
+                // Handle --metal
+                std::cout << "Option --metal activated\n";
+                implementation_to_test = Ped::METAL;
                 break;
             case 's':
                 // Handle --simd

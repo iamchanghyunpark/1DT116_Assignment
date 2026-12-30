@@ -16,6 +16,10 @@
 #include "cuda_testkernel.h"
 #endif
 
+#ifdef USE_METAL
+#include "metal_testkernel.h"
+#endif
+
 #include <stdlib.h>
 
 void Ped::Model::setup(std::vector<Ped::Tagent*> agentsInScenario, std::vector<Twaypoint*> destinationsInScenario, IMPLEMENTATION implementation)
@@ -25,6 +29,11 @@ void Ped::Model::setup(std::vector<Ped::Tagent*> agentsInScenario, std::vector<T
 	cuda_test();
 #else
     std::cout << "Not compiled for CUDA" << std::endl;
+#endif
+
+#ifdef USE_METAL
+	// Convenience test: does Metal work on this machine?
+	metal_test();
 #endif
 
 	// Set 

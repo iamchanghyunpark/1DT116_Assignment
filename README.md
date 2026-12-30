@@ -18,10 +18,10 @@ If you are on Ubuntu, the following command should install the library for you.
 ```
 
 On MacOS (I use the [brew](https://brew.sh/) package manager) you can run the
-following command.
+following command. It also installs the OpenMP library, which the build needs.
 
 ```
-$ brew install tinyxml2
+$ brew install tinyxml2 libomp
 ```
 
 ### Prerequisite: CUDA
@@ -54,6 +54,29 @@ $ nvcc --version # This command should print the version of your cuda compiler
 ```
 
 You could also check the [post-installation steps](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/#post-installation-actions), which include more detailed instructions on setting the PATH, and try verifying whether our install was successful by running some sample code.
+
+### Optional: Metal (Apple GPUs)
+
+CUDA does not work on Macs. If you have a Mac with an M series chip, you can try to
+program its GPU with Metal instead. There is nothing extra to install: `make` already
+compiles and links the Metal files on MacOS.
+
+When you run the simulator, it tests whether Metal works. You should see:
+
+```
+{1,2,3,4,5} + {10,20,30,40,50} = {11,22,33,44,55}
+Metal functionality test succeeded.
+```
+
+The code of this test is in `libpedsim/metal_testkernel.cpp`. The option `--metal` selects
+the implementation `Ped::METAL`, which does not do anything yet. To add your own code:
+
+* Put it in a new file in `libpedsim` whose name starts with `metal_`, such as
+  `metal_tick.cpp`. The makefile finds these files by itself, and skips them on Linux.
+* Include `"metal-cpp/Metal.hpp"` only in these files, and not in a header that other
+  files use. It needs C++17, and the other files are compiled with C++11.
+* In `ped_model.cpp`, put everything that uses your code between `#ifdef USE_METAL` and
+  `#endif`, so that the project still compiles on Linux.
 
 ## Configure your machine
 Whether you are working on MacOS or on Ubuntu, if you have CUDA installed

@@ -1,5 +1,6 @@
 TARGET = libpedsim.so
-SOURCES = $(shell echo *.cpp)
+# Metal only exists on MacOS
+SOURCES = $(filter-out metal_%.cpp, $(shell echo *.cpp))
 OBJECTS = $(SOURCES:.cpp=.o)
 CXXFLAGS = -fPIC -shared -lm -fopenmp -march=native -DNOCUDA -g
 
