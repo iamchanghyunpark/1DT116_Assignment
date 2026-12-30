@@ -86,7 +86,19 @@ int main(int argc, char*argv[]) {
                 timing_mode = false;
                 export_trace = false;
                 if (optarg != NULL) {
-                    web_port = std::stoi(optarg);
+                    try {
+                        std::size_t parsed_characters = 0;
+                        std::string port_argument(optarg);
+                        web_port = std::stoi(port_argument, &parsed_characters);
+                        if (parsed_characters != port_argument.size() ||
+                            web_port < 1 || web_port > 65535) {
+                            throw std::out_of_range("invalid web port");
+                        }
+                    } catch (const std::exception&) {
+                        std::cerr << "Invalid --web port: expected an integer from 1 to 65535.\n";
+                        print_usage(argv[0]);
+                        return 1;
+                    }
                 }
                 std::cout << "Option --web activated\n";
                 break;
