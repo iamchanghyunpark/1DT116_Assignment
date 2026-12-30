@@ -22,7 +22,7 @@ namespace Ped{
 
 	// The implementation modes for Assignment 1 + 2:
 	// chooses which implementation to use for tick()
-	enum IMPLEMENTATION { CUDA, VECTOR, OMP, PTHREAD, SEQ };
+	enum IMPLEMENTATION { CUDA, VECTOR, OMP, PTHREAD, SEQ, METAL };
 
 	class Model
 	{
@@ -80,15 +80,16 @@ namespace Ped{
 #define SCALED_SIZE SIZE*CELLSIZE
 
 		// The heatmap representing the density of agents
-		int ** heatmap;
+		int ** heatmap = nullptr;
 
 		// The scaled heatmap that fits to the view
-		int ** scaled_heatmap;
+		int ** scaled_heatmap = nullptr;
 
 		// The final heatmap: blurred and scaled to fit the view
-		int ** blurred_heatmap;
+		int ** blurred_heatmap = nullptr;
 
 		void setupHeatmapSeq();
+		void freeHeatmapSeq();
 		void updateHeatmapSeq();
 	};
 }

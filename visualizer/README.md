@@ -1,63 +1,55 @@
-# Visualizer 
+# Visualizer
 
-This is a tool to visualize the `Export Trace` that is exported from the
-demo executable through the `--export-trace[=export_trace.bin]` flag. If no filename
-is provided in the argument, the default filename will be `export_trace.bin`.
+This tool replays a trace file: a run of the simulator that was saved with the
+`--export-trace` option. To watch the simulation live in your browser, you do not
+need this tool. See [Running](../README.md#running) in the main README instead.
 
-To visualize, one needs to setup a python virtual environment and install
-necessary packages. If you are working on your own machine go to the next
-section. Otherwise, you can jump to the section afterwards (Enabling the
-venv...)
+The tool opens a window, so run it on **your own computer**, also if you run the
+simulator on a server.
 
+## Save a trace
 
-
-## Setup venv and install packages
-
-**If you are using the 🐊 server** provided by the teaching staff.
-```
-$ source /usr/local/share/LLPP_venv/bin/activate
-```
-
-You will know that the virtual environment is enabled by the `(.venv)` or
-`(LLPP_venv)` at the beginning of your command line.
-The virtual environment has been setup and the necessary python packages have been installed.
-Jump over to the `Execute the Visualizer`.
-
-**If you are setting up on your machine** keep reading.
-
-Create a virtual environment.  This will create a virtual environment in .venv.
-Activate the venv and install the required packages:
+Run the simulator from the top directory of the repository:
 
 ```
+$ demo/demo --export-trace scenario.xml
+```
+
+This saves the run as `export_trace.bin` in the directory that you run the command
+from. To use another name, write `--export-trace=myfile.bin`. A trace contains at
+most 200 steps and can take up about 100 MB.
+
+**If you ran the simulator on a server**, copy the trace to your own computer. Run
+this on your own computer, in the top directory of your copy of the repository.
+Change the user, the server and the path to match yours:
+
+```
+$ scp -C user@server:1DT116_Assignment/export_trace.bin .
+```
+
+## Install the python packages
+
+You only need to do this once. In the `visualizer` directory on your own computer,
+create a virtual environment and install the packages in it:
+
+```
+$ cd visualizer
 $ python3 -m venv venv
 $ source venv/bin/activate
 (venv) $ pip3 install -r requirements.txt
 ```
 
-### Enabling the venv after the initial installation
+The `(venv)` at the beginning of the command line shows that the virtual
+environment is active. In a new terminal, activate it again with
+`source venv/bin/activate`.
 
-If you are setting up your virtual environment on your own machine.
-```
-$ source venv/bin/activate
-```
+## Replay the trace
 
-
-## Execute the visualizer
-
-Now you can start running the visualizer.
-The `visualize_export.py` is the file to run with python. Use the following
-command if you want to visualize the trace called `export_trace.bin` in the
-demo directory.
-
-Make sure you point to the right files. The `visualize_export.py` python file
-is located in the `visualizer` directory. The `export_trace.bin` file (or
-whatever you named your export trace output file should be in the directory
-that you executed the `demo` executable from.
+In the `visualizer` directory, with the virtual environment active:
 
 ```
-(venv) $ python3 visualize_export.py ../demo/export_trace.bin
+(venv) $ python3 visualize_export.py ../export_trace.bin
 ```
 
-Once you execute this a Python GUI window will pop up with the bottoms on the
-bottom (Play/stop, next, previous, and a checkbox to enable or disable
-heatmaps. Also the slider will enable you to go to a particular step.
+A window opens with buttons at the bottom (Play/Stop, Next, Previous) and a
+checkbox to show or hide the heatmap. Use the slider to go to a particular step.

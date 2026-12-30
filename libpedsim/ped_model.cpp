@@ -7,15 +7,17 @@
 //
 #include "ped_model.h"
 #include "ped_waypoint.h"
-#include "ped_model.h"
 #include <iostream>
-#include <stack>
 #include <algorithm>
 #include <omp.h>
 #include <thread>
 
-#ifndef NOCDUA
+#ifndef NOCUDA
 #include "cuda_testkernel.h"
+#endif
+
+#ifdef USE_METAL
+#include "metal_testkernel.h"
 #endif
 
 #include <stdlib.h>
@@ -27,6 +29,11 @@ void Ped::Model::setup(std::vector<Ped::Tagent*> agentsInScenario, std::vector<T
 	cuda_test();
 #else
     std::cout << "Not compiled for CUDA" << std::endl;
+#endif
+
+#ifdef USE_METAL
+	// Convenience test: does Metal work on this machine?
+	metal_test();
 #endif
 
 	// Set 
@@ -126,4 +133,5 @@ Ped::Model::~Model()
 {
 	std::for_each(agents.begin(), agents.end(), [](Ped::Tagent *agent){delete agent;});
 	std::for_each(destinations.begin(), destinations.end(), [](Ped::Twaypoint *destination){delete destination; });
+	freeHeatmapSeq();
 }

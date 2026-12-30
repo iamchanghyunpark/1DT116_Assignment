@@ -9,9 +9,6 @@
 #include <cmath>
 using namespace std;
 
-// Memory leak check with msvc++
-#include <stdlib.h>
-
 // Sets up the heatmap
 void Ped::Model::setupHeatmapSeq()
 {
@@ -32,6 +29,19 @@ void Ped::Model::setupHeatmapSeq()
 	{
 		scaled_heatmap[i] = shm + SCALED_SIZE*i;
 		blurred_heatmap[i] = bhm + SCALED_SIZE*i;
+	}
+}
+
+// Frees the memory allocated in setupHeatmapSeq(). If you change how the heatmap
+// is allocated, change this function too.
+void Ped::Model::freeHeatmapSeq()
+{
+	int **maps[] = { heatmap, scaled_heatmap, blurred_heatmap };
+	for (int **map : maps)
+	{
+		if (map == nullptr) continue;
+		free(map[0]); // all rows are in one block, starting at the first row
+		free(map);
 	}
 }
 

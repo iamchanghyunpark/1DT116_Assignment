@@ -23,7 +23,6 @@ void Ped::Tagent::init(int posX, int posY) {
 	x = posX;
 	y = posY;
 	destination = NULL;
-	lastDestination = NULL;
 }
 
 void Ped::Tagent::computeNextDesiredPosition() {
@@ -60,6 +59,8 @@ Ped::Twaypoint* Ped::Tagent::getNextDestination() {
 	if ((agentReachedDestination || destination == NULL) && !waypoints.empty()) {
 		// Case 1: agent has reached destination (or has no current destination);
 		// get next destination if available
+		// Hint for Assignments 2 and 4: what is put in the queue the first time an agent
+		// gets here? What does the agent do when that comes up again?
 		waypoints.push_back(destination);
 		nextDestination = waypoints.front();
 		waypoints.pop_front();

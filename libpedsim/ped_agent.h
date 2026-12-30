@@ -62,9 +62,6 @@ namespace Ped {
 		// The current destination (may require several steps to reach)
 		Twaypoint* destination;
 
-		// The last destination
-		Twaypoint* lastDestination;
-
 		// The queue of all destinations that this agent still has to visit
 		deque<Twaypoint*> waypoints;
 

@@ -1,5 +1,6 @@
 TARGET = libpedsim.so
-SOURCES = $(shell echo *.cpp)
+# Metal only exists on MacOS
+SOURCES = $(filter-out metal_%.cpp, $(shell echo *.cpp))
 OBJECTS = $(SOURCES:.cpp=.o)
 CUDA_SOURCES = $(shell echo *.cu)
 CUDA_OBJECTS = $(CUDA_SOURCES:.cu=.co)
@@ -14,6 +15,8 @@ $(TARGET): $(OBJECTS) $(CUDA_OBJECTS)
 %.co: %.cu
 	nvcc $(CUDA_NVCC_FLAGS) $(DEBUGFLAGS) -c -o $@ $<
 
+# Recompile everything when a header changes
+$(OBJECTS) $(CUDA_OBJECTS): $(wildcard *.h)
 
 clean:
-	-rm $(TARGET) $(OBJECTS) $(CUDA_OBJECTS)
+	rm -f $(TARGET) $(OBJECTS) $(CUDA_OBJECTS)

@@ -52,6 +52,9 @@ ParseScenario::ParseScenario(std::string filename, bool verbose)
 		waypoints[id] = w;
 	}
 
+	// Always generate the same agents for a scenario, so that runs can be compared
+	srand(1);
+
 	// Parse agents
 	if (verbose) std::cout << "\nAgents:" << std::endl;
 	for (XMLElement* agent = root->FirstChildElement("agent"); agent; agent = agent->NextSiblingElement("agent")) {

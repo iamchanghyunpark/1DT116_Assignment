@@ -1,0 +1,2 @@
+# Apple's library: leave it out of GitHub's language statistics, and collapse it in diffs
+libpedsim/metal-cpp/** linguist-vendored linguist-generated

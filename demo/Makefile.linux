@@ -1,0 +1,33 @@
+SOURCES=$(shell echo *.cpp)
+OBJECTS=$(SOURCES:.cpp=.o)
+
+TARGET=demo
+INCPATH=-I../libpedsim
+LIBPATH=-L../libpedsim
+CXXFLAGS=-g -fPIC $(INCPATH) $(LIBPATH) -fopenmp
+LIBS = -lpedsim -ltinyxml2
+LDFLAGS+="-Wl,-rpath,$(PWD)/libpedsim,-rpath,$(PWD)/../libpedsim"
+
+include config.mk
+
+# If CUDA is available, add the CUDA paths and libraries
+ifdef CUDA_AVAILABLE
+LIBPATH += -L/usr/local/cuda/lib64
+LIBS += -lcudart
+endif
+
+
+
+all: $(TARGET)
+
+$(TARGET): $(OBJECTS)
+	g++ $(CXXFLAGS) -o $(TARGET) $(OBJECTS) $(LIBS) $(LDFLAGS)
+
+%.o: %.cpp
+	g++ $(CXXFLAGS) $(INCPATH) -c -o $@ $<
+
+# Recompile everything when a header changes
+$(OBJECTS): $(wildcard *.h ../libpedsim/*.h)
+
+clean:
+	rm -f $(TARGET) $(OBJECTS)

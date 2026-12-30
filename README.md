@@ -8,23 +8,6 @@ Assignment of 1DT116 Low-level Parallel Programming at Uppsala University
 We will provide instructions to run the codebase on an Ubuntu system.
 If you use Windows, you should be able to use WSL2 to achieve the same goal.
 
-### Prerequisite: Qt5 (optional)
-
-If you would rather not use `qt-mode` and instead only use the `export-trace`
-mode, then you can skip this step. The configure step will take care of this.
-
-Qt5 is optionally required to build and run the assignment using qt-mode. Tested with Qt5 on Ubuntu
-24.04.1. Installed Qt5 with the following command: (You'll probably need to run with sudo)
-
-```
-# apt install qtbase5-dev
-```
-
-If you cannot install Qt5, but you do have Qt4 then you will need to modify
-the include and library arguments in `demo/Makefile`. Change the `qt5` strings
-under `QTINCLUDES` and `LIBS` to your Qt version.
-
-
 ### Prerequisite: TinyXML-2
 
 The configuration files of this project are specified in XML. We rely on the TinyXML2 library to read in the configuration files.
@@ -35,10 +18,10 @@ If you are on Ubuntu, the following command should install the library for you.
 ```
 
 On MacOS (I use the [brew](https://brew.sh/) package manager) you can run the
-following command.
+following command. It also installs the OpenMP library, which the build needs.
 
 ```
-$ brew install tinyxml2
+$ brew install tinyxml2 libomp
 ```
 
 ### Prerequisite: CUDA
@@ -72,9 +55,32 @@ $ nvcc --version # This command should print the version of your cuda compiler
 
 You could also check the [post-installation steps](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/#post-installation-actions), which include more detailed instructions on setting the PATH, and try verifying whether our install was successful by running some sample code.
 
+### Optional: Metal (Apple GPUs)
+
+CUDA does not work on Macs. If you have a Mac with an M series chip, you can try to
+program its GPU with Metal instead. There is nothing extra to install: `make` already
+compiles and links the Metal files on MacOS.
+
+When you run the simulator, it tests whether Metal works. You should see:
+
+```
+{1,2,3,4,5} + {10,20,30,40,50} = {11,22,33,44,55}
+Metal functionality test succeeded.
+```
+
+The code of this test is in `libpedsim/metal_testkernel.cpp`. The option `--metal` selects
+the implementation `Ped::METAL`, which does not do anything yet. To add your own code:
+
+* Put it in a new file in `libpedsim` whose name starts with `metal_`, such as
+  `metal_tick.cpp`. The makefile finds these files by itself, and skips them on Linux.
+* Include `"metal-cpp/Metal.hpp"` only in these files, and not in a header that other
+  files use. It needs C++17, and the other files are compiled with C++11.
+* In `ped_model.cpp`, put everything that uses your code between `#ifdef USE_METAL` and
+  `#endif`, so that the project still compiles on Linux.
+
 ## Configure your machine
-Whether you are working on MacOS or on Ubuntu, if you have CUDA and/or QT
-installed on your Ubuntu machine, the makefile will need to slightly differ.
+Whether you are working on MacOS or on Ubuntu, if you have CUDA installed
+on your Ubuntu machine, the makefile will need to slightly differ.
 
 The provided `configure.sh` file should take care of this for you. If you are
 not using Ubuntu, you may need to slightly modify the `is_ubuntu()` function
@@ -85,8 +91,7 @@ $ ./configure.sh
 ```
 
 This step is required whenever you first clone your repository. (Or if you
-install the CUDA framework, or the QT5 framework, you'll need to configure
-again.)
+install the CUDA framework, you'll need to configure again.)
 
 
 ## Building
@@ -98,26 +103,6 @@ $ make
 
 This should build both binaries in `libpedsim` then in `demo`
 
-### If you are using your own machine
-
-If during the build the compiler complains of unknown path to the Qt headers
-(include path), check the path in `QTINCLUDES` and make sure they exist on
-your system. Your system may put the include files at a different location.
-The makefile currently tries to locate the Qt header files using the following
-command:
-```
-$ qmake -query QT_INSTALL_HEADERS
-```
-
-If this fails, try to locate the header files using the following command:
-```
-$ find / -name QTHEADER.h` (where the QTHEADER.h the compiler is looking for)
-```
-Using the results fix the path in `QT_HEADERS` variable in the `demo/Makefile`
-
-If working with Ubuntu and you use the command above to install QT, this shouldn't be an issue... (Let us know if it is.)
-
-
 ## Running
 If the build is successful, run the simulator using the following command
 
@@ -125,9 +110,46 @@ If the build is successful, run the simulator using the following command
 $ demo/demo scenario.xml
 ```
 
-If you get an error about not finding any `display`, then you need to connect
-to the provides server with an X session.
+The simulator prints an address such as `http://localhost:21234`. The number is
+your port, and it is normally the same every time. What to do next depends on
+where the simulator runs.
 
-On Mac/Linux, on your terminal, add the `-Y` argument in your `ssh` command.
-On Windows, start your X-server application (e.g. Xming), and configure
-enabling X11 in your PuTTY configuration.
+**On your own machine:** open the address in your browser.
+
+**On a server:** the address only works on the server itself, so you need an ssh
+tunnel. Run the following command in a terminal on *your own computer*, with the
+port that the simulator printed, and the user and server that you normally log
+in with. Then open the address in the browser on your own computer.
+
+```
+$ ssh -C -L 21234:localhost:21234 user@server
+```
+
+You can leave the tunnel open while you change, rebuild and rerun your code.
+(If you use VS Code connected to the server, it usually sets up the tunnel for
+you.)
+
+### In the browser
+
+* The browser asks for the steps one by one. The simulation waits while you
+  pause it or while the page is not visible.
+* Drag the timeline to go back to earlier steps. The red curve shows how many
+  agents share a cell with another agent. These agents are drawn in red.
+* Turn on *Heatmap* once you have implemented it (Assignment 4). It is available
+  for the steps computed after you turned it on.
+* Reload the page after you restarted the simulator. Reloading while it runs
+  clears the earlier steps.
+* The simulator exits after the last step (`--max-steps`, 1000 by default). The
+  page keeps all steps until you close or reload it.
+
+The browser decides how fast the simulation runs (at most 60 steps per second),
+so do not use this mode to measure performance. Use `--timing-mode` for that.
+
+If the simulator could not open the port, another simulation of yours is probably
+still running. Stop it, or choose another port with `--web=PORT` (and use that
+port for the tunnel too).
+
+### Other modes
+
+Run `demo/demo --help` to see all options. With `--export-trace` you can save a
+run to a file and replay it later, see [visualizer/README.md](visualizer/README.md).

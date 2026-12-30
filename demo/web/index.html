@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedsim</title>
+<style>
+  :root {
+    --bg: #e9ecf1;
+    --panel: rgba(255, 255, 255, 0.86);
+    --panel-solid: #ffffff;
+    --border: rgba(15, 23, 42, 0.10);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.14);
+    --agent: #10b981;
+    --shared: #e11d48;
+    --live: #059669;
+    --live-soft: rgba(5, 150, 105, 0.12);
+    --error: #dc2626;
+    --error-soft: rgba(220, 38, 38, 0.12);
+    --button: #ffffff;
+    --button-hover: #f1f5f9;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.06);
+    --kbd: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+  svg { width: 16px; height: 16px; flex: none; }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+    background: var(--panel-solid);
+    border-bottom: 1px solid var(--border);
+    z-index: 2;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; letter-spacing: -0.01em; }
+  .brand .logo {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: linear-gradient(135deg, #2dd4bf, #3b82f6 55%, #8b5cf6);
+    display: grid; place-items: center;
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+  }
+  .brand .logo svg { width: 14px; height: 14px; color: #fff; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    max-width: 46vw; overflow: hidden; text-overflow: ellipsis;
+    padding: 3px 11px; border-radius: 999px;
+    background: var(--button-hover); color: var(--muted);
+    font-size: 12.5px; font-weight: 500; white-space: nowrap;
+  }
+  .pill::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.live { background: var(--live-soft); color: var(--live); }
+  .pill.live::before { box-shadow: 0 0 0 0 currentColor; animation: ping 1.6s infinite; }
+  .pill.done { background: var(--accent-soft); color: var(--accent); }
+  .pill.error { background: var(--error-soft); color: var(--error); }
+  @keyframes ping {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 60%, transparent); }
+    80%, 100% { box-shadow: 0 0 0 6px transparent; }
+  }
+
+  button {
+    font: inherit; font-size: 13px; color: var(--text);
+    background: var(--button); border: 1px solid var(--border-strong);
+    border-radius: 8px; height: 32px; padding: 0 11px;
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; transition: background 0.12s, border-color 0.12s, transform 0.06s;
+  }
+  button:hover { background: var(--button-hover); }
+  button:active { transform: translateY(1px); }
+  button.icon { width: 32px; padding: 0; justify-content: center; }
+  button.primary {
+    background: var(--accent); border-color: transparent; color: #fff;
+    min-width: 92px; justify-content: center; font-weight: 550;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  button.primary:hover { background: var(--accent-hover); }
+
+  /* Stage */
+  main { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+  canvas#canvas, canvas#bgCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  canvas#bgCanvas { pointer-events: none; }
+  canvas#canvas { cursor: grab; touch-action: none; }
+  canvas#canvas.dragging { cursor: grabbing; }
+
+  .hud {
+    position: absolute; top: 14px; left: 14px;
+    padding: 10px 14px 11px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    pointer-events: none; min-width: 190px;
+  }
+  .hud .label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .hud .step { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .hud .step small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .hud .row { display: flex; gap: 14px; margin-top: 7px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .hud .row span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .swatch.agent { background: var(--agent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--agent) 25%, transparent); }
+  .swatch.shared { background: var(--shared); box-shadow: 0 0 0 2px color-mix(in srgb, var(--shared) 25%, transparent); }
+  .hud .shared-count.nonzero { color: var(--shared); font-weight: 600; }
+
+  .heat-legend {
+    position: absolute; top: 14px; right: 14px;
+    padding: 8px 12px 9px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    pointer-events: none; font-size: 11px; color: var(--muted);
+  }
+  .heat-legend .bar { width: 130px; height: 8px; border-radius: 4px; margin: 5px 0 3px; }
+  .heat-legend .ends { display: flex; justify-content: space-between; }
+  .heat-legend.hidden { display: none; }
+
+  #tooltip {
+    position: absolute; pointer-events: none;
+    background: var(--panel-solid); color: var(--text);
+    border: 1px solid var(--border-strong); box-shadow: var(--shadow);
+    font-size: 12px; padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+    display: none; font-variant-numeric: tabular-nums;
+  }
+
+  /* Footer */
+  footer {
+    background: var(--panel-solid); border-top: 1px solid var(--border);
+    padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; z-index: 2;
+  }
+  .timeline { display: flex; align-items: center; gap: 12px; }
+  .track { position: relative; flex: 1; height: 36px; }
+  #timelineCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #slider {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+    background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+  }
+  #slider::-webkit-slider-runnable-track { height: 36px; background: transparent; }
+  #slider::-moz-range-track { height: 36px; background: transparent; }
+  #slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 4px; height: 36px; border-radius: 2px;
+    background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  #slider::-moz-range-thumb {
+    width: 4px; height: 36px; border: 0; border-radius: 2px;
+    background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  #slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  #stepText { min-width: 112px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .group { display: inline-flex; align-items: center; gap: 6px; }
+  .divider { width: 1px; height: 22px; background: var(--border-strong); margin: 0 6px; }
+
+  .switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; font-size: 13px; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .knob {
+    position: relative; width: 30px; height: 18px; border-radius: 999px;
+    background: var(--border-strong); transition: background 0.15s;
+  }
+  .switch .knob::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform 0.15s;
+  }
+  .switch input:checked + .knob { background: var(--accent); }
+  .switch input:checked + .knob::after { transform: translateX(12px); }
+  .switch input:focus-visible + .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .keys { color: var(--muted); font-size: 12px; margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  kbd {
+    font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--kbd); border: 1px solid var(--border-strong); border-bottom-width: 2px;
+    border-radius: 4px; padding: 0 4px; color: var(--text);
+  }
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect fill="currentColor" x="6" y="4" width="4.5" height="16" rx="1.2"/><rect fill="currentColor" x="13.5" y="4" width="4.5" height="16" rx="1.2"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="7" cy="8" r="2.6"/><circle cx="16.5" cy="6.5" r="2.2"/><circle cx="12" cy="15.5" r="3"/><circle cx="19" cy="16" r="1.8"/></g></symbol>
+</svg>
+
+<header>
+  <div class="brand"><span class="logo"><svg><use href="#i-logo"/></svg></span>Pedsim</div>
+  <span id="status" class="pill">Connecting</span>
+</header>
+
+<main id="main">
+  <canvas id="bgCanvas"></canvas>
+  <canvas id="canvas"></canvas>
+  <div class="hud" id="hud">
+    <div class="label">Step</div>
+    <div class="step" id="hudStep">–</div>
+    <div class="row">
+      <span><i class="swatch agent"></i><b id="hudAgents">0</b> agents</span>
+      <span><i class="swatch shared"></i><b id="hudShared" class="shared-count">0</b> sharing a cell</span>
+    </div>
+  </div>
+  <div class="heat-legend" id="heatLegend">
+    <span id="heatTitle">Heatmap</span>
+    <div class="bar" id="heatBar"></div>
+    <div class="ends"><span>low</span><span>high</span></div>
+  </div>
+  <div id="tooltip"></div>
+</main>
+
+<footer>
+  <div class="timeline">
+    <div class="track" title="Timeline: the red curve shows how many agents share a cell">
+      <canvas id="timelineCanvas"></canvas>
+      <input id="slider" type="range" min="1" max="1" value="1" step="1" aria-label="Step">
+    </div>
+    <span id="stepText">– / –</span>
+  </div>
+  <div class="controls">
+    <div class="group">
+      <button id="prevBtn" class="icon" title="Previous step (←)"><svg><use href="#i-prev"/></svg></button>
+      <button id="playBtn" class="primary" title="Play / pause (Space)"><svg><use id="playIcon" href="#i-play"/></svg><span id="playText">Play</span></button>
+      <button id="nextBtn" class="icon" title="Next step (→)"><svg><use href="#i-next"/></svg></button>
+    </div>
+    <span class="divider"></span>
+    <label class="switch" title="Show the heatmap (H)"><input id="heatmap" type="checkbox"><span class="knob"></span>Heatmap</label>
+    <label class="switch" title="Show where agents came from in the last steps (R)"><input id="trails" type="checkbox" checked><span class="knob"></span>Trails</label>
+    <span class="divider"></span>
+    <button id="resetView" title="Reset zoom and pan (0, or double-click)"><svg><use href="#i-fit"/></svg>Fit</button>
+    <span class="keys">
+      <span><kbd>Space</kbd> play</span>
+      <span><kbd>←</kbd> <kbd>→</kbd> step</span>
+      <span><kbd>Home</kbd> <kbd>End</kbd> first/last</span>
+      <span>scroll zoom · drag pan</span>
+    </span>
+  </div>
+</footer>
+
+<script>
+"use strict";
+
+// The size of the world, in cells
+const WORLD_W = 160, WORLD_H = 120;
+const TRAIL_LENGTH = 10;
+const MAX_FPS = 60;
+
+const $ = (id) => document.getElementById(id);
+// Two layers: the background (backdrop, world, grid, axis labels) only changes
+// when the view changes; the scene on top (heatmap, trails, agents) changes
+// with every frame.
+const bgCanvas = $("bgCanvas"), bgCtx = bgCanvas.getContext("2d");
+const canvas = $("canvas"), ctx = canvas.getContext("2d");
+const tlCanvas = $("timelineCanvas"), tlCtx = tlCanvas.getContext("2d");
+const ui = {
+  main: $("main"), status: $("status"), tooltip: $("tooltip"),
+  hudStep: $("hudStep"), hudAgents: $("hudAgents"), hudShared: $("hudShared"),
+  heatLegend: $("heatLegend"), heatTitle: $("heatTitle"), heatBar: $("heatBar"),
+  slider: $("slider"), stepText: $("stepText"),
+  play: $("playBtn"), playIcon: $("playIcon"), playText: $("playText"),
+  prev: $("prevBtn"), next: $("nextBtn"),
+  heatmap: $("heatmap"), trails: $("trails"), resetView: $("resetView"),
+};
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+
+let frames = [];          // every step received so far, to be able to rewind
+let maxSteps = 0;
+let maxShared = 0;
+let current = -1;         // index of the shown frame
+let currentCounts = null; // number of agents per occupied cell in that frame
+let playing = false;
+let lastPlayTick = 0;
+let fetching = false;
+let error = null;
+let dirty = true, bgDirty = true, uiDirty = true, timelineDirty = true;
+const view = { scale: 1, ox: 0, oy: 0 };
+let mouse = null;         // last mouse position on the canvas (CSS pixels)
+
+const newest = () => frames[frames.length - 1];
+const finished = () => frames.length > 0 && newest().step >= maxSteps;
+// Frames on the timeline: the received ones and those still to come.
+const timelineLength = () => frames.length ? frames.length + maxSteps - newest().step : 1;
+
+// ---------------------------------------------------------------------------
+// Getting frames from the simulation. See demo/WebSimulation.h for the format.
+// ---------------------------------------------------------------------------
+
+function parseFrame(buffer) {
+  const header = new DataView(buffer);
+  const n = header.getUint32(8, true);
+  const heatW = header.getUint16(12, true), heatH = header.getUint16(14, true);
+  return {
+    step: header.getUint32(0, true),
+    maxSteps: header.getUint32(4, true),
+    agents: new Int16Array(buffer, 16, 2 * n), // x, y, x, y, ...
+    heatW, heatH,
+    heat: heatW ? new Uint8Array(buffer, 16 + 4 * n) : null, // still encoded
+  };
+}
+
+// Writes the heatmap values (0-255) of a frame into out (one byte per pixel).
+function decodeHeatmap(d, out) {
+  out.fill(0);
+  let i = 0, pixel = 0;
+  while (i < d.length) {
+    const zeros = d[i] | (d[i + 1] << 8);
+    const values = d[i + 2] | (d[i + 3] << 8);
+    i += 4;
+    pixel += zeros;
+    out.set(d.subarray(i, i + values), pixel);
+    i += values;
+    pixel += values;
+  }
+}
+
+// The simulation computes a step when it is asked for it the first time.
+async function fetchFrame(step) {
+  if (fetching || finished()) return;
+  fetching = true;
+  try {
+    const response = await fetch(`step/${step}${ui.heatmap.checked ? "/heatmap" : ""}`);
+    if (!response.ok) throw new Error(response.statusText);
+    addFrame(parseFrame(await response.arrayBuffer()));
+    error = null;
+  } catch (e) {
+    console.error(e);
+    error = "No connection. Start the simulation (and the ssh tunnel), then press Play";
+    playing = false;
+  }
+  fetching = false;
+  updateUI();
+  advance(); // do not wait for the next display frame
+}
+
+const fetchNext = () => fetchFrame(frames.length ? newest().step + 1 : 0);
+
+function addFrame(frame) {
+  if (frames.length && frame.step < newest().step) {
+    // The simulation was restarted
+    frames = [];
+    current = -1;
+    maxShared = 0;
+  }
+  const showNewest = current === frames.length - 1;
+  if (frames.length && frame.step === newest().step) frames.pop();
+  frame.shared = sharedAgents(cellCounts(frame.agents));
+  maxShared = Math.max(maxShared, frame.shared);
+  maxSteps = frame.maxSteps;
+  frames.push(frame);
+  timelineDirty = true;
+  if (showNewest) showFrame(frames.length - 1);
+}
+
+function cellKey(x, y) { return (x + 32768) * 65536 + (y + 32768); }
+
+// Number of agents per occupied cell.
+function cellCounts(agents) {
+  const counts = new Map();
+  for (let i = 0; i < agents.length; i += 2) {
+    const key = cellKey(agents[i], agents[i + 1]);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return counts;
+}
+
+// Number of agents that share their cell with another agent.
+function sharedAgents(counts) {
+  let shared = 0;
+  for (const c of counts.values()) if (c > 1) shared += c;
+  return shared;
+}
+
+// ---------------------------------------------------------------------------
+// Navigation
+// ---------------------------------------------------------------------------
+
+function showFrame(index) {
+  if (frames.length === 0) return;
+  current = Math.max(0, Math.min(index, frames.length - 1));
+  currentCounts = cellCounts(frames[current].agents);
+  dirty = true;
+  timelineDirty = true;
+  updateHover();
+  updateUI();
+}
+
+function setPlaying(on) {
+  if (on && finished() && current === frames.length - 1) showFrame(0);
+  playing = on;
+  lastPlayTick = performance.now();
+  updateUI();
+}
+
+function goTo(index) {
+  setPlaying(false);
+  if (index === frames.length) fetchNext();
+  else showFrame(index);
+}
+
+ui.play.onclick = () => setPlaying(!playing);
+ui.prev.onclick = () => goTo(current - 1);
+ui.next.onclick = () => goTo(current + 1);
+ui.slider.oninput = () => {
+  goTo(Math.min(ui.slider.value - 1, frames.length - 1));
+};
+ui.heatmap.onchange = () => {
+  // Get the heatmap of the newest step, it was not sent before.
+  if (ui.heatmap.checked && !playing && frames.length) fetchFrame(newest().step);
+  dirty = true;
+  updateUI();
+};
+ui.trails.onchange = () => { dirty = true; };
+ui.resetView.onclick = () => fitView();
+
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const toggle = (box) => { box.checked = !box.checked; box.dispatchEvent(new Event("change")); };
+  const handled = {
+    " ": () => setPlaying(!playing),
+    "ArrowLeft": () => goTo(current - 1),
+    "ArrowRight": () => goTo(current + 1),
+    "Home": () => goTo(0),
+    "End": () => goTo(frames.length - 1),
+    "h": () => toggle(ui.heatmap),
+    "r": () => toggle(ui.trails),
+    "0": () => fitView(),
+  }[e.key];
+  if (handled) { e.preventDefault(); handled(); }
+});
+
+// ---------------------------------------------------------------------------
+// UI text
+// ---------------------------------------------------------------------------
+
+const fmt = new Intl.NumberFormat("en-US");
+
+// Text updates are collected and applied once per display frame.
+function updateUI() { uiDirty = true; }
+
+function statusText() {
+  if (error) return ["error", error];
+  if (frames.length === 0) return ["", "Connecting"];
+  if (current < frames.length - 1) return ["", playing ? "Replaying" : "Paused, showing an earlier step"];
+  if (finished()) return ["done", "Finished"];
+  return playing ? ["live", "Live"] : ["", "Paused"];
+}
+
+function renderUI() {
+  const [kind, text] = statusText();
+  ui.status.className = `pill ${kind}`;
+  ui.status.textContent = text;
+  ui.status.title = text;
+  ui.heatLegend.classList.toggle("hidden", !ui.heatmap.checked);
+  ui.playIcon.setAttribute("href", playing ? "#i-pause" : "#i-play");
+  ui.playText.textContent = playing ? "Pause" : "Play";
+  ui.slider.max = timelineLength();
+  ui.slider.value = current + 1;
+  if (current < 0) return;
+
+  const f = frames[current];
+  ui.heatTitle.textContent = f.heat ? "Heatmap" : "No heatmap for this step";
+  ui.hudStep.innerHTML = `${fmt.format(f.step)} <small>/ ${fmt.format(maxSteps)}</small>`;
+  ui.hudAgents.textContent = fmt.format(f.agents.length / 2);
+  ui.hudShared.textContent = fmt.format(f.shared);
+  ui.hudShared.classList.toggle("nonzero", f.shared > 0);
+  ui.stepText.textContent = `${fmt.format(f.step)} / ${fmt.format(maxSteps)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Colors and sprites
+// ---------------------------------------------------------------------------
+
+const theme = {
+  floorTop: "#eef1f5", floorBottom: "#dfe4ea", world: "#ffffff",
+  worldShadow: "rgba(15, 23, 42, 0.16)", border: "rgba(15, 23, 42, 0.22)",
+  gridMinor: "rgba(15, 23, 42, 0.055)", gridMajor: "rgba(15, 23, 42, 0.13)",
+  label: "#64748b",
+  agent: ["#6ee7b7", "#10b981", "#047857"], shared: ["#fda4af", "#e11d48", "#9f1239"],
+  trail: "16, 185, 129", halo: "225, 29, 72",
+  heatOpacity: 0.85,
+  // value (0..1), r, g, b, alpha
+  heat: [[0, 254, 240, 138, 0], [0.2, 253, 186, 116, 0.45], [0.5, 249, 115, 22, 0.7],
+         [0.8, 220, 38, 38, 0.85], [1, 127, 29, 29, 0.92]],
+};
+const sprites = new Map();
+
+// Heat colour lookup table, packed as RGBA bytes in a little-endian uint32.
+const heatLut = new Uint32Array(256);
+for (let v = 0; v < 256; v++) {
+  const stops = theme.heat;
+  const t = v / 255;
+  let k = 0;
+  while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+  const [t0, r0, g0, b0, a0] = stops[k], [t1, r1, g1, b1, a1] = stops[k + 1];
+  const u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+  const mix = (p, q) => Math.round(p + (q - p) * u);
+  const a = v === 0 ? 0 : Math.max(mix(a0 * 255, a1 * 255), 18);
+  heatLut[v] = (a << 24 | mix(b0, b1) << 16 | mix(g0, g1) << 8 | mix(r0, r1)) >>> 0;
+}
+ui.heatBar.style.background = `linear-gradient(90deg, ${theme.heat.map(
+  ([t, r, g, b, a]) => `rgba(${r},${g},${b},${Math.max(a, 0.08)}) ${t * 100}%`).join(", ")})`;
+
+// A shaded ball, pre-rendered once per size and colour.
+function ballSprite(kind, r, dpr) {
+  const key = `${kind}|${r.toFixed(2)}|${dpr}`;
+  let s = sprites.get(key);
+  if (s) return s;
+  const [light, mid, dark] = theme[kind];
+  const size = Math.ceil((2 * r + 4) * dpr);
+  s = document.createElement("canvas");
+  s.width = s.height = size;
+  const c = s.getContext("2d");
+  c.scale(dpr, dpr);
+  const m = size / dpr / 2;
+  const g = c.createRadialGradient(m - r * 0.35, m - r * 0.4, r * 0.1, m, m, r);
+  g.addColorStop(0, light);
+  g.addColorStop(0.55, mid);
+  g.addColorStop(1, dark);
+  c.beginPath();
+  c.arc(m, m, r, 0, 2 * Math.PI);
+  c.fillStyle = g;
+  c.fill();
+  c.lineWidth = Math.max(0.6, r * 0.12);
+  c.strokeStyle = "rgba(0, 0, 0, 0.35)";
+  c.stroke();
+  sprites.set(key, s);
+  return s;
+}
+
+// A soft glow behind agents that share a cell.
+function haloSprite(r, dpr) {
+  const key = `halo|${r.toFixed(2)}|${dpr}`;
+  let s = sprites.get(key);
+  if (s) return s;
+  const R = r * 2.6;
+  const size = Math.ceil(2 * R * dpr);
+  s = document.createElement("canvas");
+  s.width = s.height = size;
+  const c = s.getContext("2d");
+  c.scale(dpr, dpr);
+  const g = c.createRadialGradient(R, R, r * 0.8, R, R, R);
+  g.addColorStop(0, `rgba(${theme.halo}, 0.45)`);
+  g.addColorStop(1, `rgba(${theme.halo}, 0)`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 2 * R, 2 * R);
+  sprites.set(key, s);
+  return s;
+}
+
+// ---------------------------------------------------------------------------
+// Drawing the scene
+// ---------------------------------------------------------------------------
+
+const MARGIN = 40; // room for axis labels
+
+function fitScale() {
+  return Math.max(0.1, Math.min((canvas.clientWidth - 2 * MARGIN) / WORLD_W,
+                                (canvas.clientHeight - 2 * MARGIN) / WORLD_H));
+}
+
+// Fits the world into the canvas without hiding it behind the floating panels:
+// they go beside the world when there is spare width, otherwise above it.
+function fitView() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const hud = $("hud"), legend = ui.heatLegend;
+  const legendW = legend.offsetWidth || 160, legendH = legend.offsetHeight || 60;
+  const side = Math.max(hud.offsetWidth, legendW) + 14 + 16;
+  const top = Math.max(hud.offsetHeight, legendH) + 14 + 22;
+  const besideScale = Math.min((w - 2 * side) / WORLD_W, (h - 2 * MARGIN) / WORLD_H);
+  const aboveScale = Math.min((w - 2 * MARGIN) / WORLD_W, (h - top - MARGIN) / WORLD_H);
+  if (besideScale >= aboveScale) {
+    view.scale = Math.max(0.1, besideScale);
+    view.ox = (w - WORLD_W * view.scale) / 2;
+    view.oy = (h - WORLD_H * view.scale) / 2;
+  } else {
+    view.scale = Math.max(0.1, aboveScale);
+    view.ox = (w - WORLD_W * view.scale) / 2;
+    view.oy = top + (h - top - MARGIN - WORLD_H * view.scale) / 2;
+  }
+  dirty = bgDirty = true;
+}
+
+function resizeCanvas(c) {
+  const dpr = window.devicePixelRatio || 1;
+  c.width = Math.round(c.clientWidth * dpr);
+  c.height = Math.round(c.clientHeight * dpr);
+}
+new ResizeObserver(() => { resizeCanvas(bgCanvas); resizeCanvas(canvas); fitView(); }).observe(ui.main);
+new ResizeObserver(() => { resizeCanvas(tlCanvas); timelineDirty = true; }).observe(tlCanvas);
+
+function gridSpacing(scale) {
+  for (const s of [1, 5, 10, 20, 40]) if (s * scale >= 8) return s;
+  return 80;
+}
+
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+function worldGeometry() {
+  const s = view.scale, ox = view.ox, oy = view.oy;
+  return {
+    s, X: (x) => ox + x * s, Y: (y) => oy + y * s,
+    ww: WORLD_W * s, wh: WORLD_H * s, corner: Math.min(10, s * 2),
+  };
+}
+
+// Backdrop, world card, grid, border and axis labels. Only redrawn when the
+// view (zoom, pan, size) changes.
+function drawBackground() {
+  const c = bgCtx;
+  const dpr = window.devicePixelRatio || 1;
+  const w = bgCanvas.clientWidth, h = bgCanvas.clientHeight;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const floor = c.createLinearGradient(0, 0, 0, h);
+  floor.addColorStop(0, theme.floorTop);
+  floor.addColorStop(1, theme.floorBottom);
+  c.fillStyle = floor;
+  c.fillRect(0, 0, w, h);
+
+  const { s, X, Y, ww, wh, corner } = worldGeometry();
+
+  // World card with a soft shadow
+  c.save();
+  c.shadowColor = theme.worldShadow;
+  c.shadowBlur = 28;
+  c.shadowOffsetY = 8;
+  roundRect(c, X(0), Y(0), ww, wh, corner);
+  c.fillStyle = theme.world;
+  c.fill();
+  c.restore();
+
+  // Grid
+  const minor = gridSpacing(s);
+  const major = Math.max(20, minor * 4);
+  c.lineWidth = 1;
+  for (const [spacing, color] of [[minor, theme.gridMinor], [major, theme.gridMajor]]) {
+    c.strokeStyle = color;
+    c.beginPath();
+    for (let x = spacing; x < WORLD_W; x += spacing) {
+      const px = Math.round(X(x)) + 0.5;
+      c.moveTo(px, Y(0)); c.lineTo(px, Y(WORLD_H));
+    }
+    for (let y = spacing; y < WORLD_H; y += spacing) {
+      const py = Math.round(Y(y)) + 0.5;
+      c.moveTo(X(0), py); c.lineTo(X(WORLD_W), py);
+    }
+    c.stroke();
+  }
+
+  // Border
+  roundRect(c, X(0) + 0.5, Y(0) + 0.5, ww - 1, wh - 1, corner);
+  c.strokeStyle = theme.border;
+  c.stroke();
+
+  // Axis labels, kept inside the canvas while zoomed or panned
+  c.fillStyle = theme.label;
+  c.font = "500 11px Inter, system-ui, sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "bottom";
+  const labelY = Math.min(Math.max(Y(0) - 6, 14), h - 4);
+  for (let x = 0; x <= WORLD_W; x += major) {
+    const px = X(x);
+    if (px >= 8 && px <= w - 8) c.fillText(String(x), px, labelY);
+  }
+  c.textAlign = "right";
+  c.textBaseline = "middle";
+  const labelX = Math.min(Math.max(X(0) - 8, 28), w - 4);
+  for (let y = 0; y <= WORLD_H; y += major) {
+    const py = Y(y);
+    if (py >= 8 && py <= h - 8) c.fillText(String(y), labelX, py);
+  }
+}
+
+// The decoded heatmap of the frame that was drawn last
+let heatFrame = null, heatValues = null;
+const heatCanvas = document.createElement("canvas");
+
+function updateHeatImage(frame) {
+  if (heatFrame === frame) return;
+  heatFrame = frame;
+  heatCanvas.width = frame.heatW;
+  heatCanvas.height = frame.heatH;
+  heatValues = new Uint8Array(frame.heatW * frame.heatH);
+  decodeHeatmap(frame.heat, heatValues);
+  const image = new ImageData(frame.heatW, frame.heatH);
+  const px = new Uint32Array(image.data.buffer);
+  for (let k = 0; k < heatValues.length; k++) px[k] = heatLut[heatValues[k]];
+  heatCanvas.getContext("2d").putImageData(image, 0, 0);
+}
+
+// Heatmap, trails and agents: everything that changes from frame to frame.
+function drawScene() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const frame = frames[current];
+  if (!frame) return;
+
+  const { s, X, Y, ww, wh, corner } = worldGeometry();
+  ctx.save();
+  roundRect(ctx, X(0), Y(0), ww, wh, corner);
+  ctx.clip();
+
+  if (ui.heatmap.checked && frame.heat) {
+    updateHeatImage(frame);
+    ctx.globalAlpha = theme.heatOpacity;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(heatCanvas, X(0), Y(0), ww, wh);
+    ctx.globalAlpha = 1;
+  }
+
+  // Agents are at integer cell positions; they are drawn in the cell centre.
+  const r = Math.max(1.8, Math.min(0.42 * s, 14));
+  if (ui.trails.checked) drawTrails(X, Y, r);
+  drawAgents(frame, X, Y, r, dpr, w, h);
+  ctx.restore();
+}
+
+// Fading lines from where each agent was in the previous steps.
+function drawTrails(X, Y, r) {
+  const n = frames[current].agents.length;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (let age = TRAIL_LENGTH; age >= 1; age--) {
+    const older = current - age;
+    if (older < 0) continue;
+    const a = frames[older].agents, b = frames[older + 1].agents;
+    if (a.length !== n || b.length !== n) continue;
+    const fade = 1 - (age - 1) / TRAIL_LENGTH;
+    ctx.strokeStyle = `rgba(${theme.trail}, ${0.5 * fade * fade})`;
+    ctx.lineWidth = Math.max(1, r * 0.75 * (0.35 + 0.65 * fade));
+    ctx.beginPath();
+    for (let i = 0; i < n; i += 2) {
+      const dx = b[i] - a[i], dy = b[i + 1] - a[i + 1];
+      // Skip agents that did not move, or jumped (e.g. were placed elsewhere).
+      if ((dx === 0 && dy === 0) || Math.abs(dx) > 4 || Math.abs(dy) > 4) continue;
+      ctx.moveTo(X(a[i] + 0.5), Y(a[i + 1] + 0.5));
+      ctx.lineTo(X(b[i] + 0.5), Y(b[i + 1] + 0.5));
+    }
+    ctx.stroke();
+  }
+}
+
+function drawAgents(frame, X, Y, r, dpr, w, h) {
+  const a = frame.agents;
+  const ball = ballSprite("agent", r, dpr), sharedBall = ballSprite("shared", r, dpr);
+  const halo = haloSprite(r, dpr);
+  const bs = ball.width / dpr, hs = halo.width / dpr;
+  const visible = (px, py) => px > -hs && py > -hs && px < w + hs && py < h + hs;
+  // Glow first, so that it stays behind every agent. Only when zoomed in far
+  // enough, otherwise dense crowds turn into one red blob.
+  for (let i = 0; r >= 3.5 && i < a.length; i += 2) {
+    if (currentCounts.get(cellKey(a[i], a[i + 1])) < 2) continue;
+    const px = X(a[i] + 0.5), py = Y(a[i + 1] + 0.5);
+    if (visible(px, py)) ctx.drawImage(halo, px - hs / 2, py - hs / 2, hs, hs);
+  }
+  for (let i = 0; i < a.length; i += 2) {
+    const px = X(a[i] + 0.5), py = Y(a[i + 1] + 0.5);
+    if (!visible(px, py)) continue;
+    const sprite = currentCounts.get(cellKey(a[i], a[i + 1])) > 1 ? sharedBall : ball;
+    ctx.drawImage(sprite, px - bs / 2, py - bs / 2, bs, bs);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Timeline: received frames and agents sharing a cell over time
+// ---------------------------------------------------------------------------
+
+function drawTimeline() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = tlCanvas.clientWidth, h = tlCanvas.clientHeight;
+  const c = tlCtx;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  const css = getComputedStyle(document.documentElement);
+  const accent = css.getPropertyValue("--accent").trim();
+  const shared = css.getPropertyValue("--shared").trim();
+
+  // The slider thumb is 4px wide, so frame k is centred at this position.
+  const thumb = 4;
+  const total = timelineLength();
+  const xOf = (k) => thumb / 2 + (total > 1 ? (k / (total - 1)) * (w - thumb) : 0);
+
+  roundRect(c, 0, 4, w, h - 8, 6);
+  c.fillStyle = css.getPropertyValue("--button-hover").trim();
+  c.fill();
+  if (frames.length === 0) return;
+
+  const n = frames.length;
+  c.save();
+  roundRect(c, 0, 4, w, h - 8, 6);
+  c.clip();
+  // Received part
+  c.fillStyle = css.getPropertyValue("--accent-soft").trim();
+  c.fillRect(0, 4, xOf(n - 1) + thumb / 2, h - 8);
+  // Played part
+  if (current >= 0) {
+    c.globalAlpha = 0.6;
+    c.fillRect(0, 4, xOf(current), h - 8);
+    c.globalAlpha = 1;
+  }
+  // Agents sharing a cell, as an area chart
+  if (maxShared > 0) {
+    const top = 7, bottom = h - 5;
+    const yOf = (v) => bottom - (v / maxShared) * (bottom - top);
+    c.beginPath();
+    c.moveTo(xOf(0), bottom);
+    const stride = Math.max(1, Math.floor(n / (w * 2)));
+    for (let k = 0; k < n; k += stride) c.lineTo(xOf(k), yOf(frames[k].shared));
+    c.lineTo(xOf(n - 1), yOf(frames[n - 1].shared));
+    c.lineTo(xOf(n - 1), bottom);
+    c.closePath();
+    c.fillStyle = shared;
+    c.globalAlpha = 0.22;
+    c.fill();
+    c.globalAlpha = 0.9;
+    c.strokeStyle = shared;
+    c.lineWidth = 1.25;
+    c.stroke();
+    c.globalAlpha = 1;
+  }
+  c.restore();
+  // Newest received frame while live
+  if (!finished()) {
+    c.fillStyle = accent;
+    c.globalAlpha = 0.5;
+    c.fillRect(xOf(n - 1), 4, 1.5, h - 8);
+    c.globalAlpha = 1;
+  }
+}
+
+// Shows the next step: at MAX_FPS if it was received before, otherwise as fast
+// as the simulation delivers it, up to MAX_FPS.
+function advance() {
+  if (!playing || fetching || document.hidden) return;
+  const now = performance.now(), interval = 1000 / MAX_FPS;
+  if (now - lastPlayTick < interval - 2) return;
+  // Keep the average speed, but do not catch up after a long delay.
+  lastPlayTick = Math.max(lastPlayTick + interval, now - interval);
+  if (current < frames.length - 1) showFrame(current + 1);
+  else if (finished()) setPlaying(false);
+  else fetchNext();
+}
+
+function loop() {
+  advance();
+  if (bgDirty) { bgDirty = false; drawBackground(); }
+  if (dirty) { dirty = false; drawScene(); }
+  if (uiDirty) { uiDirty = false; renderUI(); }
+  if (timelineDirty) { timelineDirty = false; drawTimeline(); }
+  requestAnimationFrame(loop);
+}
+
+// ---------------------------------------------------------------------------
+// Zoom, pan and hover
+// ---------------------------------------------------------------------------
+
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const wx = (mx - view.ox) / view.scale, wy = (my - view.oy) / view.scale;
+  const fit = fitScale();
+  const factor = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015));
+  view.scale = Math.min(Math.max(view.scale * factor, fit * 0.5), fit * 60);
+  view.ox = mx - wx * view.scale;
+  view.oy = my - wy * view.scale;
+  dirty = bgDirty = true;
+  updateHover();
+}, { passive: false });
+
+let drag = null;
+canvas.addEventListener("pointerdown", (e) => {
+  drag = { x: e.clientX, y: e.clientY, ox: view.ox, oy: view.oy };
+  canvas.setPointerCapture(e.pointerId);
+  canvas.classList.add("dragging");
+});
+canvas.addEventListener("pointermove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouse = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  if (drag) {
+    view.ox = drag.ox + e.clientX - drag.x;
+    view.oy = drag.oy + e.clientY - drag.y;
+    dirty = bgDirty = true;
+  }
+  updateHover();
+});
+const endDrag = () => { drag = null; canvas.classList.remove("dragging"); };
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+canvas.addEventListener("pointerleave", () => { mouse = null; updateHover(); });
+canvas.addEventListener("dblclick", fitView);
+
+function updateHover() {
+  const tip = ui.tooltip;
+  if (!mouse || drag || current < 0) { tip.style.display = "none"; return; }
+  const a = frames[current].agents;
+  const wx = (mouse.x - view.ox) / view.scale - 0.5, wy = (mouse.y - view.oy) / view.scale - 0.5;
+  const maxDist = Math.max(0.8, 9 / view.scale);
+  let best = -1, bestD = maxDist * maxDist;
+  for (let i = 0; i < a.length; i += 2) {
+    const dx = a[i] - wx, dy = a[i + 1] - wy, d = dx * dx + dy * dy;
+    if (d <= bestD) { bestD = d; best = i; }
+  }
+  if (best < 0) {
+    const cx = Math.floor(wx + 0.5), cy = Math.floor(wy + 0.5);
+    if (cx < 0 || cy < 0 || cx >= WORLD_W || cy >= WORLD_H) { tip.style.display = "none"; return; }
+    let text = `Cell (${cx}, ${cy})`;
+    if (ui.heatmap.checked && heatFrame === frames[current]) {
+      const hx = Math.floor(((wx + 0.5) / WORLD_W) * heatFrame.heatW);
+      const hy = Math.floor(((wy + 0.5) / WORLD_H) * heatFrame.heatH);
+      const v = heatValues[hy * heatFrame.heatW + hx];
+      if (v) text += ` · heat ${v}`;
+    }
+    tip.textContent = text;
+  } else {
+    const x = a[best], y = a[best + 1];
+    const n = currentCounts.get(cellKey(x, y));
+    tip.textContent = `Agent #${best / 2} at (${x}, ${y})` + (n > 1 ? ` · ${n} agents in this cell` : "");
+  }
+  tip.style.display = "block";
+  const left = Math.min(mouse.x + 14, ui.main.clientWidth - tip.offsetWidth - 6);
+  tip.style.left = `${left}px`;
+  tip.style.top = `${Math.min(mouse.y + 16, ui.main.clientHeight - tip.offsetHeight - 6)}px`;
+}
+
+requestAnimationFrame(loop);
+fetchNext().then(() => setPlaying(!error));
+</script>
+</body>
+</html>

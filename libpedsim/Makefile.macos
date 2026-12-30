@@ -2,10 +2,11 @@ TARGET = libpedsim.dylib
 SOURCES = $(shell echo *.cpp)
 OBJECTS = $(SOURCES:.cpp=.o)
 LDFLAGS = -dynamiclib
-CXXFLAGS = -fPIC -Xpreprocessor -fopenmp -DNOCUDA --std=c++11 -g
+CXXFLAGS = -fPIC -Xpreprocessor -fopenmp -DNOCUDA -DUSE_METAL --std=c++11 -g
 INCPATH=-I/opt/homebrew/opt/libomp/include
 LDFLAGS+= -L/opt/homebrew/opt/libomp/lib
 LDFLAGS+= -lomp -shared
+LDFLAGS+= -framework Metal -framework Foundation
 LDFLAGS+= -install_name @rpath/$(TARGET)
 
 all: $(TARGET)
@@ -16,7 +17,11 @@ $(TARGET): $(OBJECTS)
 %.o: %.cpp
 	$(CXX) $(FLAGS) $(CXXFLAGS) $(INCPATH) -c -o $@ $<
 
+# The files that use Metal need C++17. Their names have to start with metal_
+metal_%.o: CXXFLAGS += --std=c++17
 
+# Recompile everything when a header changes
+$(OBJECTS): $(wildcard *.h)
 
 clean:
-	-rm $(TARGET) $(OBJECTS)
+	rm -f $(TARGET) $(OBJECTS)
