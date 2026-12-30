@@ -21,4 +21,4 @@ $(TARGET): $(OBJECTS)
 $(OBJECTS): $(wildcard *.h ../libpedsim/*.h)
 
 clean:
-	-rm $(TARGET) $(OBJECTS)
+	rm -f $(TARGET) $(OBJECTS)

@@ -13,4 +13,4 @@ $(TARGET): $(OBJECTS)
 $(OBJECTS): $(wildcard *.h)
 
 clean:
-	-rm $(TARGET) $(OBJECTS)
+	rm -f $(TARGET) $(OBJECTS)

@@ -11,7 +11,7 @@ demo:
 clean:
 	make -C libpedsim clean
 	make -C demo clean
-	-rm submission.tar.gz
+	rm -f submission.tar.gz
 
 submission: clean
 	mkdir submit

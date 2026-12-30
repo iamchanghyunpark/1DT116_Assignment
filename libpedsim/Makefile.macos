@@ -24,4 +24,4 @@ metal_%.o: CXXFLAGS += --std=c++17
 $(OBJECTS): $(wildcard *.h)
 
 clean:
-	-rm $(TARGET) $(OBJECTS)
+	rm -f $(TARGET) $(OBJECTS)

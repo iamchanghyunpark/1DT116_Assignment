@@ -19,4 +19,4 @@ $(TARGET): $(OBJECTS) $(CUDA_OBJECTS)
 $(OBJECTS) $(CUDA_OBJECTS): $(wildcard *.h)
 
 clean:
-	-rm $(TARGET) $(OBJECTS) $(CUDA_OBJECTS)
+	rm -f $(TARGET) $(OBJECTS) $(CUDA_OBJECTS)
